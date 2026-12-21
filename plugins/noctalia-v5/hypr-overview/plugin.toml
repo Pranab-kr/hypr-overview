@@ -1,0 +1,190 @@
+# Noctalia v5 plugin for hypr-overview (native C++ Hyprland workspace overview)
+# Install into: ~/.config/noctalia/plugins/hypr-overview/
+
+id = "community/hypr-overview"
+name = "Hyprland Overview"
+version = "1.0.0"
+plugin_api = 54
+author = "community"
+license = "MIT"
+icon = "layout-grid"
+description = "Native C++ Hyprland workspace overview with live window previews, drag-and-drop, animations, and live Noctalia theme sync."
+tags = ["hyprland", "workspaces", "overview"]
+dependencies = ["hypr-overview"]
+
+# ── Plugin-level settings (Settings -> Plugins -> Hyprland Overview) ─────────
+
+[[setting]]
+key = "binary_path"
+type = "string"
+label_key = "settings.binary_path.label"
+description_key = "settings.binary_path.description"
+default = "hypr-overview"
+advanced = true
+
+[[setting]]
+key = "sync_noctalia_theme"
+type = "bool"
+label_key = "settings.sync_noctalia_theme.label"
+description_key = "settings.sync_noctalia_theme.description"
+default = true
+
+[[setting]]
+key = "rows"
+type = "int"
+label_key = "settings.rows.label"
+description_key = "settings.rows.description"
+default = 2
+min = 1
+max = 6
+step = 1
+
+[[setting]]
+key = "columns"
+type = "int"
+label_key = "settings.columns.label"
+description_key = "settings.columns.description"
+default = 5
+min = 1
+max = 10
+step = 1
+
+[[setting]]
+key = "scale"
+type = "double"
+label_key = "settings.scale.label"
+description_key = "settings.scale.description"
+default = 0.16
+min = 0.08
+max = 0.35
+step = 0.01
+
+[[setting]]
+key = "top_margin"
+type = "int"
+label_key = "settings.top_margin.label"
+description_key = "settings.top_margin.description"
+default = 100
+min = 0
+max = 400
+step = 10
+
+[[setting]]
+key = "hide_empty_rows"
+type = "bool"
+label_key = "settings.hide_empty_rows.label"
+description_key = "settings.hide_empty_rows.description"
+default = true
+
+[[setting]]
+key = "close_on_focus_loss"
+type = "bool"
+label_key = "settings.close_on_focus_loss.label"
+description_key = "settings.close_on_focus_loss.description"
+default = true
+
+[[setting]]
+key = "previews_enabled"
+type = "bool"
+label_key = "settings.previews_enabled.label"
+description_key = "settings.previews_enabled.description"
+default = true
+
+[[setting]]
+key = "preview_mode"
+type = "select"
+label_key = "settings.preview_mode.label"
+description_key = "settings.preview_mode.description"
+default = "live"
+options = [
+  { value = "live", label_key = "settings.preview_mode.live" },
+  { value = "event", label_key = "settings.preview_mode.event" },
+]
+
+[[setting]]
+key = "show_special_workspaces"
+type = "bool"
+label_key = "settings.show_special_workspaces.label"
+description_key = "settings.show_special_workspaces.description"
+default = true
+
+[[setting]]
+key = "show_named_workspaces"
+type = "bool"
+label_key = "settings.show_named_workspaces.label"
+description_key = "settings.show_named_workspaces.description"
+default = true
+
+[[setting]]
+key = "scrolling_mode"
+type = "bool"
+label_key = "settings.scrolling_mode.label"
+description_key = "settings.scrolling_mode.description"
+default = false
+
+[[setting]]
+key = "glass_mode"
+type = "bool"
+label_key = "settings.glass_mode.label"
+description_key = "settings.glass_mode.description"
+default = false
+
+[[setting]]
+key = "enable_blur"
+type = "bool"
+label_key = "settings.enable_blur.label"
+description_key = "settings.enable_blur.description"
+default = false
+
+[[setting]]
+key = "enable_backdrop"
+type = "bool"
+label_key = "settings.enable_backdrop.label"
+description_key = "settings.enable_backdrop.description"
+default = false
+
+[[setting]]
+key = "show_icons"
+type = "bool"
+label_key = "settings.show_icons.label"
+description_key = "settings.show_icons.description"
+default = true
+
+[[setting]]
+key = "crop_to_fill"
+type = "bool"
+label_key = "settings.crop_to_fill.label"
+description_key = "settings.crop_to_fill.description"
+default = false
+
+# ── Entries ──────────────────────────────────────────────────────────────────
+
+[[service]]
+id = "daemon"
+entry = "service.luau"
+
+[[widget]]
+id = "overview"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.widget.glyph.label"
+  default = "layout-grid"
+
+  [[widget.setting]]
+  key = "show_label"
+  type = "bool"
+  label_key = "settings.widget.show_label.label"
+  default = false
+
+  [[widget.setting]]
+  key = "label"
+  type = "string"
+  label_key = "settings.widget.label.label"
+  default = "Overview"
+
+[[shortcut]]
+id = "toggle"
+entry = "shortcut.luau"

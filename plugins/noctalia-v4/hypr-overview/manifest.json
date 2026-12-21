@@ -1,0 +1,37 @@
+{
+  "id": "hypr-overview",
+  "name": "Hyprland Overview (C++)",
+  "version": "1.0.0",
+  "minNoctaliaVersion": "3.6.0",
+  "author": "community",
+  "license": "MIT",
+  "repository": "https://github.com/Shanu-Kumawat/quickshell-overview",
+  "description": "Lightweight native C++ Hyprland workspace overview with live previews, animations, and Noctalia theme sync.",
+  "entryPoints": {
+    "main": "Main.qml",
+    "barWidget": "BarWidget.qml",
+    "settings": "Settings.qml"
+  },
+  "metadata": {
+    "defaultSettings": {
+      "binaryPath": "hypr-overview",
+      "syncNoctaliaTheme": true,
+      "rows": 2,
+      "columns": 5,
+      "scale": 0.16,
+      "topMargin": 100,
+      "hideEmptyRows": true,
+      "closeOnFocusLoss": true,
+      "previewsEnabled": true,
+      "previewMode": "live",
+      "showSpecialWorkspaces": true,
+      "showNamedWorkspaces": true,
+      "scrollingMode": false,
+      "glassMode": false,
+      "enableBlur": false,
+      "enableBackdrop": false,
+      "showIcons": true,
+      "cropToFill": false
+    }
+  }
+}
