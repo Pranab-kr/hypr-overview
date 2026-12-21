@@ -1,0 +1,112 @@
+name: Release Arch Linux Binary & Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0-beta.1)'
+        required: true
+        default: 'v0.1.0-beta.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git base-devel cmake ninja pkgconf wayland wayland-protocols \
+            cairo pango librsvg libxkbcommon libpng libjpeg-turbo nlohmann-json zstd github-cli
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, test, and package for Arch Linux x86_64
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euxo pipefail
+          PKGVER=$(echo "${TAG#v}" | tr -d '-')
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+
+          mkdir -p /work/hypr-overview-${TAG#v} /work/pkgbuild /work/dist
+          cp -a CMakeLists.txt LICENSE README.md config.example.json \
+                matugen-template.json protocols src plugins scripts tests \
+                /work/hypr-overview-${TAG#v}/
+
+          tar -czf /work/pkgbuild/hypr-overview-${TAG}.tar.gz -C /work hypr-overview-${TAG#v}
+          cp packaging/arch/PKGBUILD /work/pkgbuild/PKGBUILD
+          sed -i "s|^pkgver=.*|pkgver=${PKGVER}|" /work/pkgbuild/PKGBUILD
+          sed -i "s|^_tag=.*|_tag=${TAG}|" /work/pkgbuild/PKGBUILD
+          sed -i "s|^source=.*|source=(\"hypr-overview-${TAG}.tar.gz\")|" /work/pkgbuild/PKGBUILD
+          chown -R builder:builder /work
+
+          su - builder -c "cd /work/pkgbuild && makepkg -f --noconfirm"
+
+          PKG_FILE=$(ls /work/pkgbuild/hypr-overview-${PKGVER}-*-x86_64.pkg.tar.zst | head -n1)
+          PKG_NAME=$(basename "$PKG_FILE")
+          cp "$PKG_FILE" "/work/dist/${PKG_NAME}"
+
+          mkdir -p /work/extracted "/work/bundle/hypr-overview-${TAG}-arch-x86_64"
+          tar --zstd -xf "$PKG_FILE" -C /work/extracted
+
+          cp /work/extracted/usr/bin/hypr-overview /work/dist/hypr-overview-arch-x86_64
+          cp /work/extracted/usr/bin/hypr-overview "/work/bundle/hypr-overview-${TAG}-arch-x86_64/"
+          cp -a plugins config.example.json matugen-template.json README.md LICENSE \
+                "/work/bundle/hypr-overview-${TAG}-arch-x86_64/"
+          tar --zstd -cf "/work/dist/hypr-overview-${TAG}-arch-x86_64.tar.zst" \
+              -C /work/bundle "hypr-overview-${TAG}-arch-x86_64"
+
+          cd /work/dist
+          sha256sum "${PKG_NAME}" "hypr-overview-${TAG}-arch-x86_64.tar.zst" hypr-overview-arch-x86_64 > SHA256SUMS.txt
+          ls -lh /work/dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euxo pipefail
+          PRERELEASE_FLAG=""
+          if [[ "$TAG" == *beta* || "$TAG" == *alpha* || "$TAG" == *rc* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          PKG_NAME=$(basename "$(ls /work/dist/hypr-overview-*.pkg.tar.zst | head -n1)")
+          NOTES=$(cat <<EOF
+          ## hypr-overview ${TAG}
+
+          Native **C++20** Wayland/Hyprland workspace overview ported from \`quickshell-overview\`, with Noctalia Shell v5 & v4 plugin support.
+
+          ### Arch Linux x86_64 Release Assets
+          - **\`${PKG_NAME}\`** — Installable Arch Linux package (\`sudo pacman -U ${PKG_NAME}\`) containing \`/usr/bin/hypr-overview\`, starter config, Matugen template, and Noctalia v5/v4 plugins.
+          - **\`hypr-overview-${TAG}-arch-x86_64.tar.zst\`** — Standalone Arch Linux x86_64 bundle with binary, Noctalia plugins, and configs.
+          - **\`hypr-overview-arch-x86_64\`** — Stripped standalone Arch Linux x86_64 executable.
+          - **\`SHA256SUMS.txt\`** — SHA-256 verification checksums.
+
+          ### Quick Install (Arch Linux)
+          \`\`\`bash
+          sudo pacman -U ${PKG_NAME}
+          \`\`\`
+
+          See [README.md](https://github.com/${GITHUB_REPOSITORY}#hyprland-055--057-lua-configuration-confighyprhyprlandlua) for full **Hyprland 0.55+ / 0.57+ Lua** (\`hyprland.lua\`) and **Noctalia Shell** configuration.
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" /work/dist/* --clobber
+          else
+            gh release create "$TAG" \
+              --title "${TAG} (Arch Linux x86_64)" \
+              --notes "$NOTES" \
+              $PRERELEASE_FLAG \
+              /work/dist/*
+          fi
