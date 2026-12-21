@@ -1,0 +1,51 @@
+# Maintainer: Pranab-kr <Pranab-kr@users.noreply.github.com>
+pkgname=hypr-overview
+pkgver=0.1.0beta1
+_tag=v0.1.0-beta.1
+pkgrel=1
+pkgdesc="Lightweight native C++20 Wayland workspace overview for Hyprland & Noctalia Shell"
+arch=('x86_64')
+url="https://github.com/Pranab-kr/hypr-overview"
+license=('MIT')
+options=('!debug')
+depends=(
+  'wayland'
+  'cairo'
+  'pango'
+  'librsvg'
+  'libxkbcommon'
+  'libpng'
+  'libjpeg-turbo'
+)
+makedepends=(
+  'cmake'
+  'ninja'
+  'pkgconf'
+  'wayland-protocols'
+  'nlohmann-json'
+)
+optdepends=(
+  'noctalia: Noctalia Shell v5 integration (plugin installed under /usr/share/hypr-overview/noctalia-v5)'
+  'matugen: Dynamic Material You color generation from wallpaper'
+)
+source=("${pkgname}-${_tag}.tar.gz::${url}/archive/refs/tags/${_tag}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${_tag#v}"
+  cmake -S . -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build --parallel
+}
+
+check() {
+  cd "${srcdir}/${pkgname}-${_tag#v}"
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${_tag#v}"
+  DESTDIR="${pkgdir}" cmake --install build
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

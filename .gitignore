@@ -1,5 +1,6 @@
 build/
 build-*/
+dist/
 .cache/
 compile_commands.json
 *.o
@@ -7,5 +8,6 @@ compile_commands.json
 *.so
 *.log
 *.swp
+*.pkg.tar.*
 *~
 .DS_Store

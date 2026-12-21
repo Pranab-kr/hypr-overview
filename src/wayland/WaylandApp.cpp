@@ -278,8 +278,9 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
         if (self->cursorShapeMgr_ && !self->cursorShapeDev_) {
             self->cursorShapeDev_ = wp_cursor_shape_manager_v1_get_pointer(self->cursorShapeMgr_, self->pointer_);
         }
-        static const wl_pointer_listener kPtrListener = {
-            .enter = [](void* d, wl_pointer*, uint32_t serial, wl_surface* surf, wl_fixed_t sx, wl_fixed_t sy) {
+        static const wl_pointer_listener kPtrListener = [] {
+            wl_pointer_listener l{};
+            l.enter = [](void* d, wl_pointer*, uint32_t serial, wl_surface* surf, wl_fixed_t sx, wl_fixed_t sy) {
                 auto* app = static_cast<WaylandApp*>(d);
                 app->pointerFocusSurface_ = surf;
                 app->pointerEnterSerial_ = serial;
@@ -290,8 +291,8 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
                     app->model_.handlePointerMove(monId, app->pointerX_, app->pointerY_, monotonicNowMs(), app->configMgr_.config());
                     app->scheduleRedrawAll();
                 }
-            },
-            .leave = [](void* d, wl_pointer*, uint32_t, wl_surface* surf) {
+            };
+            l.leave = [](void* d, wl_pointer*, uint32_t, wl_surface* surf) {
                 auto* app = static_cast<WaylandApp*>(d);
                 if (auto* os = app->findOutputSurfaceByWlSurface(surf)) {
                     int monId = app->monitorIdForOutput(*os);
@@ -301,8 +302,8 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
                 if (app->pointerFocusSurface_ == surf) {
                     app->pointerFocusSurface_ = nullptr;
                 }
-            },
-            .motion = [](void* d, wl_pointer*, uint32_t, wl_fixed_t sx, wl_fixed_t sy) {
+            };
+            l.motion = [](void* d, wl_pointer*, uint32_t, wl_fixed_t sx, wl_fixed_t sy) {
                 auto* app = static_cast<WaylandApp*>(d);
                 app->pointerX_ = wl_fixed_to_double(sx);
                 app->pointerY_ = wl_fixed_to_double(sy);
@@ -311,8 +312,8 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
                     app->model_.handlePointerMove(monId, app->pointerX_, app->pointerY_, monotonicNowMs(), app->configMgr_.config());
                     app->scheduleRedrawAll();
                 }
-            },
-            .button = [](void* d, wl_pointer*, uint32_t, uint32_t, uint32_t button, uint32_t state) {
+            };
+            l.button = [](void* d, wl_pointer*, uint32_t, uint32_t, uint32_t button, uint32_t state) {
                 auto* app = static_cast<WaylandApp*>(d);
                 auto* os = app->findOutputSurfaceByWlSurface(app->pointerFocusSurface_);
                 if (!os) return;
@@ -325,8 +326,8 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
                 );
                 app->executeActions(act, now);
                 app->scheduleRedrawAll();
-            },
-            .axis = [](void* d, wl_pointer*, uint32_t, uint32_t axis, wl_fixed_t val) {
+            };
+            l.axis = [](void* d, wl_pointer*, uint32_t, uint32_t axis, wl_fixed_t val) {
                 auto* app = static_cast<WaylandApp*>(d);
                 if (axis != WL_POINTER_AXIS_VERTICAL_SCROLL) return;
                 auto* os = app->findOutputSurfaceByWlSurface(app->pointerFocusSurface_);
@@ -338,14 +339,15 @@ void WaylandApp::onSeatCapabilities(void* data, wl_seat* seat, uint32_t caps) {
                 );
                 app->executeActions(act, now);
                 app->scheduleRedrawAll();
-            },
-            .frame = [](void*, wl_pointer*) {},
-            .axis_source = [](void*, wl_pointer*, uint32_t) {},
-            .axis_stop = [](void*, wl_pointer*, uint32_t, uint32_t) {},
-            .axis_discrete = [](void*, wl_pointer*, uint32_t, int32_t) {},
-            .axis_value120 = [](void*, wl_pointer*, uint32_t, int32_t) {},
-            .axis_relative_direction = [](void*, wl_pointer*, uint32_t, uint32_t) {},
-        };
+            };
+            l.frame = [](void*, wl_pointer*) {};
+            l.axis_source = [](void*, wl_pointer*, uint32_t) {};
+            l.axis_stop = [](void*, wl_pointer*, uint32_t, uint32_t) {};
+            l.axis_discrete = [](void*, wl_pointer*, uint32_t, int32_t) {};
+            l.axis_value120 = [](void*, wl_pointer*, uint32_t, int32_t) {};
+            l.axis_relative_direction = [](void*, wl_pointer*, uint32_t, uint32_t) {};
+            return l;
+        }();
         wl_pointer_add_listener(self->pointer_, &kPtrListener, self);
     }
 }
